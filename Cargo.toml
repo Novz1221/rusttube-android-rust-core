@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/rusttube-core"]
+members = ["crates/gpui-kit-stub", "crates/rusttube-core"]
 resolver = "3"
 
 [profile.release]

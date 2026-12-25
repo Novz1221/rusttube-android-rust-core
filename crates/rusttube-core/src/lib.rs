@@ -30,11 +30,3 @@ pub mod shims;
 
 // Upstream core modules refer to these desktop-only paths at the crate root.
 pub use shims::{assets, downloads, links, player};
-
-/// `i18n::apply_component_locale()` calls into GPUI's component library on
-/// desktop; the Android shell has its own strings and needs no-op.
-pub mod gpui_kit {
-    pub mod component {
-        pub fn set_locale(_code: &str) {}
-    }
-}

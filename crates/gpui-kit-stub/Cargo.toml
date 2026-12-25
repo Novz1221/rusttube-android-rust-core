@@ -1,0 +1,5 @@
+[package]
+name = "gpui-kit"
+version = "0.10.0"
+edition = "2024"
+description = "No-op gpui-kit stub for RustTube's i18n module on Android"
