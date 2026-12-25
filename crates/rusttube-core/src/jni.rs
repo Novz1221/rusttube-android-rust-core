@@ -3,7 +3,7 @@
 //!   { "ok": false, "error": "<message>" }
 //! Blocking network calls must be made off the Android main thread by Kotlin.
 
-use crate::api::{auth, innertube, jsc, services, streams, types::VideoItem};
+use crate::api::{auth, innertube, jsc, services, streams, types, types::VideoItem};
 use crate::dto::{self, FilterDto};
 use crate::{feed, recommend, store};
 use anyhow::{Result, anyhow};
@@ -14,7 +14,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-fn arg(env: &JNIEnv, s: &JString) -> String {
+fn arg(env: &mut JNIEnv, s: &JString) -> String {
     env.get_string(s).map(|v| v.into()).unwrap_or_default()
 }
 
@@ -77,13 +77,13 @@ fn skip_categories() -> Vec<String> {
         .collect()
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_init(
     mut env: JNIEnv,
     _class: JClass,
     data_dir: JString,
 ) -> jstring {
-    let dir = arg(&env, &data_dir);
+    let dir = arg(&mut env, &data_dir);
     call(&mut env, move || {
         if dir.is_empty() {
             return Err(anyhow!("empty data directory"));
@@ -96,7 +96,7 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_init(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_version(
     mut env: JNIEnv,
     _class: JClass,
@@ -104,7 +104,7 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_version(
     call(&mut env, || Ok(json!({ "version": env!("CARGO_PKG_VERSION") })))
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_home(
     mut env: JNIEnv,
     _class: JClass,
@@ -112,13 +112,13 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_home(
     call(&mut env, || {
         let page = if auth::signed_in() {
             auth::home().unwrap_or_else(|_| {
-                let v = innertube::browse("FEwhat_to_watch").unwrap_or(Value::Null);
+                let v = innertube::browse("FEwhat_to_watch", None).unwrap_or(Value::Null);
                 innertube::collect_items(&v)
             })
         } else {
             let mut items = recommend::for_you();
             if items.is_empty() {
-                let v = innertube::browse("FEwhat_to_watch")?;
+                let v = innertube::browse("FEwhat_to_watch", None)?;
                 items = innertube::collect_items(&v).items;
             }
             types::Page { items, continuation: None }
@@ -127,7 +127,7 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_home(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_subscriptionFeed(
     mut env: JNIEnv,
     _class: JClass,
@@ -146,7 +146,7 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_subscriptionFeed(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_refreshSubscriptions(
     mut env: JNIEnv,
     _class: JClass,
@@ -157,15 +157,15 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_refreshSubscriptions(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_search(
     mut env: JNIEnv,
     _class: JClass,
     query: JString,
     filter_json: JString,
 ) -> jstring {
-    let q = arg(&env, &query);
-    let raw_filter = arg(&env, &filter_json);
+    let q = arg(&mut env, &query);
+    let raw_filter = arg(&mut env, &filter_json);
     call(&mut env, move || {
         let filter = parse_filter(&raw_filter)?;
         store::search_history_add(&q);
@@ -173,35 +173,35 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_search(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_searchContinue(
     mut env: JNIEnv,
     _class: JClass,
     token: JString,
 ) -> jstring {
-    let token = arg(&env, &token);
+    let token = arg(&mut env, &token);
     call(&mut env, move || {
         json_of(dto::PageDto::from(innertube::search_continue(&token)?))
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_suggestions(
     mut env: JNIEnv,
     _class: JClass,
     query: JString,
 ) -> jstring {
-    let q = arg(&env, &query);
+    let q = arg(&mut env, &query);
     call(&mut env, move || json_of(innertube::suggestions(&q)?))
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_resolveUrl(
     mut env: JNIEnv,
     _class: JClass,
     input: JString,
 ) -> jstring {
-    let raw = arg(&env, &input);
+    let raw = arg(&mut env, &input);
     call(&mut env, move || {
         let r = innertube::parse_youtube_url(&raw)
             .ok_or_else(|| anyhow!("invalid YouTube URL"))
@@ -215,51 +215,51 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_resolveUrl(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_watchInfo(
     mut env: JNIEnv,
     _class: JClass,
     video_id: JString,
 ) -> jstring {
-    let id = arg(&env, &video_id);
+    let id = arg(&mut env, &video_id);
     call(&mut env, move || {
         json_of(dto::WatchDto::from(innertube::watch_page(&id, None)?))
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_streams(
     mut env: JNIEnv,
     _class: JClass,
     video_id: JString,
 ) -> jstring {
-    let id = arg(&env, &video_id);
+    let id = arg(&mut env, &video_id);
     call(&mut env, move || {
         json_of(dto::StreamsDto::from(streams::get_streams(&id)?))
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_comments(
     mut env: JNIEnv,
     _class: JClass,
     token: JString,
 ) -> jstring {
-    let token = arg(&env, &token);
+    let token = arg(&mut env, &token);
     call(&mut env, move || {
         json_of(dto::CommentsDto::from(innertube::comments(&token)?))
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_shorts(
     mut env: JNIEnv,
     _class: JClass,
     token: JString,
     seed: JString,
 ) -> jstring {
-    let t = arg(&env, &token);
-    let s = arg(&env, &seed);
+    let t = arg(&mut env, &token);
+    let s = arg(&mut env, &seed);
     call(&mut env, move || {
         let (videos, next) = innertube::shorts_feed(
             (!t.is_empty()).then_some(t.as_str()),
@@ -272,15 +272,15 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_shorts(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_channel(
     mut env: JNIEnv,
     _class: JClass,
     channel_id: JString,
     tab_params: JString,
 ) -> jstring {
-    let id = arg(&env, &channel_id);
-    let t = arg(&env, &tab_params);
+    let id = arg(&mut env, &channel_id);
+    let t = arg(&mut env, &tab_params);
     call(&mut env, move || {
         json_of(dto::ChannelDto::from(
             innertube::channel(&id, (!t.is_empty()).then_some(t.as_str()))?,
@@ -288,25 +288,25 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_channel(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_playlist(
     mut env: JNIEnv,
     _class: JClass,
     playlist_id: JString,
 ) -> jstring {
-    let id = arg(&env, &playlist_id);
+    let id = arg(&mut env, &playlist_id);
     call(&mut env, move || {
         json_of(dto::PlaylistDto::from(innertube::playlist(&id)?))
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_sponsorSegments(
     mut env: JNIEnv,
     _class: JClass,
     video_id: JString,
 ) -> jstring {
-    let id = arg(&env, &video_id);
+    let id = arg(&mut env, &video_id);
     call(&mut env, move || {
         let cats = skip_categories();
         if cats.is_empty() {
@@ -320,13 +320,13 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_sponsorSegments(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_dearrowBranding(
     mut env: JNIEnv,
     _class: JClass,
     video_id: JString,
 ) -> jstring {
-    let id = arg(&env, &video_id);
+    let id = arg(&mut env, &video_id);
     call(&mut env, move || {
         json_of(services::dearrow_branding(&id).map(|b| dto::BrandingDto {
             title: b.title, thumbnail_time: b.thumbnail_time,
@@ -334,20 +334,20 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_dearrowBranding(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_rydVotes(
     mut env: JNIEnv,
     _class: JClass,
     video_id: JString,
 ) -> jstring {
-    let id = arg(&env, &video_id);
+    let id = arg(&mut env, &video_id);
     call(&mut env, move || {
         let v = services::ryd_votes(&id)?;
         json_of(dto::VotesDto { likes: v.likes, dislikes: v.dislikes })
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_subscriptions(
     mut env: JNIEnv,
     _class: JClass,
@@ -355,7 +355,7 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_subscriptions(
     call(&mut env, || json_of(store::subscriptions()))
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_subscribe(
     mut env: JNIEnv,
     _class: JClass,
@@ -363,42 +363,42 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_subscribe(
     name: JString,
     avatar: JString,
 ) -> jstring {
-    let id = arg(&env, &channel_id);
-    let name = arg(&env, &name);
-    let avatar = arg(&env, &avatar);
+    let id = arg(&mut env, &channel_id);
+    let name = arg(&mut env, &name);
+    let avatar = arg(&mut env, &avatar);
     call(&mut env, move || {
         store::subscribe(&id, &name, (!avatar.is_empty()).then_some(avatar.as_str()));
         Ok(Value::Null)
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_unsubscribe(
     mut env: JNIEnv,
     _class: JClass,
     channel_id: JString,
 ) -> jstring {
-    let id = arg(&env, &channel_id);
+    let id = arg(&mut env, &channel_id);
     call(&mut env, move || {
         store::unsubscribe(&id);
         Ok(Value::Null)
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_historyAdd(
     mut env: JNIEnv,
     _class: JClass,
     video_json: JString,
 ) -> jstring {
-    let raw = arg(&env, &video_json);
+    let raw = arg(&mut env, &video_json);
     call(&mut env, move || {
         store::history_add(&parse_video(&raw)?);
         Ok(Value::Null)
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_historyProgress(
     mut env: JNIEnv,
     _class: JClass,
@@ -406,21 +406,21 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_historyProgress(
     position: f64,
     duration: f64,
 ) -> jstring {
-    let id = arg(&env, &video_id);
+    let id = arg(&mut env, &video_id);
     call(&mut env, move || {
         store::history_progress(&id, position, duration);
         Ok(Value::Null)
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_historyList(
     mut env: JNIEnv,
     _class: JClass,
     query: JString,
     limit: i32,
 ) -> jstring {
-    let q = arg(&env, &query);
+    let q = arg(&mut env, &query);
     call(&mut env, move || json_of(
         store::history_list(&q, limit.max(0) as usize)
             .into_iter()
@@ -434,28 +434,28 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_historyList(
     ))
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_resumePosition(
     mut env: JNIEnv,
     _class: JClass,
     video_id: JString,
 ) -> jstring {
-    let id = arg(&env, &video_id);
+    let id = arg(&mut env, &video_id);
     call(&mut env, move || json_of(store::resume_position(&id)))
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_searchHistory(
     mut env: JNIEnv,
     _class: JClass,
     prefix: JString,
     limit: i32,
 ) -> jstring {
-    let p = arg(&env, &prefix);
+    let p = arg(&mut env, &prefix);
     call(&mut env, move || json_of(store::search_history(&p, limit.max(0) as usize)))
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_playlists(
     mut env: JNIEnv,
     _class: JClass,
@@ -471,7 +471,7 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_playlists(
     ))
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_playlistItems(
     mut env: JNIEnv,
     _class: JClass,
@@ -480,21 +480,21 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_playlistItems(
     call(&mut env, move || json_of(store::playlist_items(id)))
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_playlistAdd(
     mut env: JNIEnv,
     _class: JClass,
     id: i64,
     video_json: JString,
 ) -> jstring {
-    let raw = arg(&env, &video_json);
+    let raw = arg(&mut env, &video_json);
     call(&mut env, move || {
         store::playlist_add(id, &parse_video(&raw)?);
         Ok(Value::Null)
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_startLogin(
     mut env: JNIEnv,
     _class: JClass,
@@ -511,13 +511,13 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_startLogin(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_pollLogin(
     mut env: JNIEnv,
     _class: JClass,
     device_code: JString,
 ) -> jstring {
-    let code = arg(&env, &device_code);
+    let code = arg(&mut env, &device_code);
     call(&mut env, move || {
         let dc = auth::DeviceCode {
             device_code: code, user_code: String::new(), interval: 5, expires_in: 900,
@@ -530,7 +530,7 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_pollLogin(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_signOut(
     mut env: JNIEnv,
     _class: JClass,
@@ -541,7 +541,7 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_signOut(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_jsRuntimeInfo(
     mut env: JNIEnv,
     _class: JClass,

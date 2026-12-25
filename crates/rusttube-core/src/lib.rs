@@ -1,9 +1,9 @@
 //! RustTube's platform-independent core compiled as an Android JNI shared library.
 //!
-//! The upstream RustTube checkout (git submodule at `../../upstream`, pinned to
-//! v1.4.1) is included by path so bug fixes and new YouTube clients flow in
-//! without duplicating ~12k lines of Rust. Only thin shims replace desktop-only
-//! modules (local stream proxy, yt-dlp, second-instance IPC, GPUI assets).
+//! The upstream RustTube checkout (at `../../upstream`, pinned to v1.4.1 in CI)
+//! is included by path so bug fixes and new YouTube clients flow in without
+//! duplicating ~12k lines of Rust. Only thin shims replace desktop-only modules
+//! (local stream proxy, yt-dlp, second-instance IPC, GPUI assets, GPUI locale).
 
 #[path = "../../../upstream/src/api/mod.rs"]
 pub mod api;
@@ -26,4 +26,15 @@ pub mod locale;
 
 pub mod dto;
 pub mod jni;
-mod shims;
+pub mod shims;
+
+// Upstream core modules refer to these desktop-only paths at the crate root.
+pub use shims::{assets, downloads, links, player};
+
+/// `i18n::apply_component_locale()` calls into GPUI's component library on
+/// desktop; the Android shell has its own strings and needs no-op.
+pub mod gpui_kit {
+    pub mod component {
+        pub fn set_locale(_code: &str) {}
+    }
+}
