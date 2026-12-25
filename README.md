@@ -1,70 +1,51 @@
-# RustTube for Android — Rust core + thin Android shell
+# RustTube for Android — Rust core + StreamTube Compose UI
 
-A lightweight Android port of [RustTube](https://github.com/amitskr/RustTube) (v1.4.1):
-all YouTube/Innertube extraction, SQLite storage, SponsorBlock, DeArrow, Return
-YouTube Dislike, and the QuickJS challenge solver stay in **Rust** as a single
-`librusttube_core.so`. A small **Kotlin + Android Views + Media3 (ExoPlayer)**
-shell handles the screen, player, PiP, and lock-screen/media-button controls.
-
-No GPUI, no Jetpack Compose, no WebView, no Chromium.
+Android port of [RustTube](https://github.com/amitskr/RustTube) (v1.4.1) that
+keeps YouTube extraction, SQLite storage, SponsorBlock, DeArrow, Return YouTube
+Dislike, and the QuickJS challenge solver in **Rust** (`librusttube_core.so`),
+while the UI is the YouTube-style **Jetpack Compose** interface from
+`Android/StreamTube-Android`. No browser, no WebView, no NewPipeExtractor.
 
 ## Layout
 
 ```
 Cargo.toml                         # Rust workspace
-crates/rusttube-core/
-  src/lib.rs                       # includes RustTube's upstream core by #[path]
-  src/shims.rs                     # desktop-only stubs (proxy, yt-dlp, links, assets)
-  src/dto.rs                       # Serialize DTOs crossing JNI
-  src/jni.rs                       # Java_dev_rusttube_core_NativeCore_* exports
-android/
-  app/src/main/java/dev/rusttube/core/NativeCore.kt   # JNI declarations
-  app/src/main/java/dev/rusttube/android/            # MainActivity, WatchActivity, PlaybackService, ...
-  app/src/main/res/                                  # plain Views layouts
+crates/rusttube-core/              # RustTube upstream core via #[path] + JNI exports
+crates/gpui-kit-stub/              # no-op stub for upstream i18n.rs
+android/                           # StreamTube Compose UI + Media3 player
+  app/src/main/java/dev/rusttube/core/NativeCore.kt          # JNI declarations
+  app/src/main/java/com/streamtube/app/data/YouTubeRepository.kt  # Rust-backed data layer
+  app/src/main/jniLibs/arm64-v8a/librusttube_core.so         # produced by CI
+android-lite/                      # earlier minimal Android Views shell (reference)
 .github/workflows/android.yml      # builds .so + APK on GitHub Actions (arm64-v8a, API 26+)
 upstream/                          # local reference checkout of RustTube v1.4.1 (not committed)
 ```
 
-Every JNI call returns a JSON envelope:
+## What is Rust-backed vs Kotlin
 
-```json
-{ "ok": true,  "data": { ... } }
-{ "ok": false, "error": "..." }
-```
+- **Rust (`librusttube_core.so`)**: Home / For You, Search + filters + suggestions +
+  continuation, Shorts feed, subscriptions feed, Watch info, stream formats +
+  captions, channel, playlist, SponsorBlock segments, DeArrow branding, RYD votes,
+  SQLite history / resume / subscriptions / local playlists, TV-code sign-in.
+- **Kotlin (StreamTube UI)**: Compose screens, Material You theme, Media3/ExoPlayer
+  playback, PiP, mini-player, background `MediaSessionService`, comments sheet,
+  downloads, browser-session sign-in. Comments/engagement and the Kotlin
+  `data/innertube/*` helpers are still used for authenticated posting; they will
+  be delegated to Rust core in later iterations.
 
-## MVP implemented
-
-- Home (account: personal feed; signed out: `recommend::for_you` + local history),
-  Search + filters + suggestions + continuation, Shorts feed, Subscriptions feed
-  + local channel refresh, Watch info, Comments, Channel, Playlist
-- Stream extraction (`streams::get_streams`) → formats + captions passed as JSON
-  to ExoPlayer (progressive/muxed, merged video+audio, or HLS for live)
-- SponsorBlock auto-skip, DeArrow titles, Return YouTube Dislike counts
-- Local SQLite history, resume position, watch progress, search history,
-  subscriptions, local playlists
-- TV-code sign-in (`startLogin` / `pollLogin` / `signOut`)
-- Background playback via `PlaybackService` with `MediaSessionCompat`,
-  lock-screen controls, and Picture-in-Picture
+Every JNI call returns `{ "ok": true, "data": ... }` or
+`{ "ok": false, "error": "..." }`. All native calls are blocking and run on
+`Dispatchers.IO`.
 
 ## Build (GitHub only)
 
-Push this repository to GitHub — `.github/workflows/android.yml` runs on every
-push to `main`, on `v*` tags, and on manual dispatch. It checks out RustTube at
-pinned commit `d9841c4f...` (v1.4.1), compiles `librusttube_core.so` with
-`cargo ndk` for `arm64-v8a` / API 26, assembles a debug-signed APK with Gradle,
-and uploads `app-debug.apk` as an artifact (and attaches it to tag releases).
-
-Nothing needs to be compiled on the phone.
+Push to GitHub; `.github/workflows/android.yml` checks out RustTube at pinned
+commit `d9841c4f...` (v1.4.1), builds `librusttube_core.so` with `cargo ndk`,
+runs `./gradlew assembleDebug`, and uploads `app-debug.apk` as an artifact
+(also attached to `v*` tag releases). Nothing is compiled on the phone.
 
 ### Local checkout for editing
 
 ```bash
 git clone https://github.com/amitskr/RustTube.git upstream   # v1.4.1 / d9841c4f
 ```
-
-## Roadmap / not yet in the shell
-
-- Captions UI and quality/codec/speed selector
-- Comments, channel, and playlist screens (core endpoints already exposed)
-- Downloads, imports/exports, content filters UI, proxies
-- 32-bit / x86_64 ABIs, release signing keystore
