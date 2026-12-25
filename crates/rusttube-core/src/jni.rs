@@ -65,6 +65,16 @@ fn parse_video(raw: &str) -> Result<VideoItem> {
     Ok(serde_json::from_str(raw)?)
 }
 
+/// Warm the stream cache for the first items of a feed so tapping a video
+/// starts playback immediately. Runs on a detached Rust thread.
+fn prefetch_first(page: &types::Page, count: usize) {
+    for item in page.items.iter().take(count) {
+        if let types::Item::Video(v) = item {
+            streams::prefetch(&v.id);
+        }
+    }
+}
+
 fn skip_categories() -> Vec<String> {
     let s = store::settings_snapshot();
     if !s.sponsorblock {
@@ -123,6 +133,7 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_home(
             }
             types::Page { items, continuation: None }
         };
+        prefetch_first(&page, 2);
         json_of(dto::PageDto::from(page))
     })
 }
@@ -142,6 +153,7 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_subscriptionFeed(
                 continuation: None,
             }
         };
+        prefetch_first(&page, 2);
         json_of(dto::PageDto::from(page))
     })
 }
@@ -537,6 +549,19 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_signOut(
 ) -> jstring {
     call(&mut env, || {
         auth::sign_out();
+        Ok(Value::Null)
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_rusttube_core_NativeCore_prefetchStreams(
+    mut env: JNIEnv,
+    _class: JClass,
+    video_id: JString,
+) -> jstring {
+    let id = arg(&mut env, &video_id);
+    call(&mut env, move || {
+        streams::prefetch(&id);
         Ok(Value::Null)
     })
 }

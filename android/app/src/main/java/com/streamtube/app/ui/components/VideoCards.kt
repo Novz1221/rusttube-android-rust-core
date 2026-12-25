@@ -1,8 +1,12 @@
 package com.streamtube.app.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -40,6 +44,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -130,6 +135,19 @@ private fun metaLine(v: VideoItem, hideViews: Boolean, includeChannel: Boolean):
     return Format.meta(if (includeChannel) v.channelName else null, views, time)
 }
 
+/** GPU-only press feedback (transform/alpha, no layout or recomposition of card content). */
+@Composable
+private fun rememberPressFeedback(): Pair<MutableInteractionSource, Modifier> {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.985f else 1f,
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = 450f),
+        label = "pressScale",
+    )
+    return interaction to Modifier.graphicsLayer { scaleX = scale; scaleY = scale }
+}
+
 /** Full-width YouTube-style card: thumbnail, avatar, title and meta line. */
 @Composable
 fun VideoCard(
@@ -145,8 +163,10 @@ fun VideoCard(
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val branding = rememberBranding(video)
     val rounded = s.roundedThumbnails && !edgeToEdge
+    val (interaction, pressModifier) = rememberPressFeedback()
     Column(
-        modifier.fillMaxWidth().combinedClickable(
+        modifier.fillMaxWidth().then(pressModifier).combinedClickable(
+            interactionSource = interaction,
             onClick = { if (video.isShort && !s.shortsInRegularPlayer) actions.openShort(video) else actions.playVideo(video, queue) },
             onLongClick = { actions.showVideoMenu(video) },
         ).padding(bottom = 20.dp)
@@ -226,10 +246,12 @@ fun VideoRow(
     val actions = LocalActions.current
     val s = LocalSettings.current
     val branding = rememberBranding(video)
+    val (interaction, pressModifier) = rememberPressFeedback()
     Row(
-        modifier.fillMaxWidth()
+        modifier.fillMaxWidth().then(pressModifier)
             .background(if (highlighted) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent)
             .combinedClickable(
+                interactionSource = interaction,
                 onClick = onClick ?: { if (video.isShort && !s.shortsInRegularPlayer && queue == null) actions.openShort(video) else actions.playVideo(video, queue, queueTitle) },
                 onLongClick = { actions.showVideoMenu(video, playlistId, fromHistory) },
             )

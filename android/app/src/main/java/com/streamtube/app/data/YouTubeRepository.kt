@@ -95,13 +95,9 @@ class YouTubeRepository {
         return io {
             val s = NativeCore.objectCall { NativeCore.streams(id) }
             val w = runCatching { NativeCore.objectCall { NativeCore.watchInfo(id) } }.getOrNull()
-            val likes = runCatching {
-                (NativeCore.objectCall { NativeCore.rydVotes(id) }).optLong("likes", -1)
-            }.getOrDefault(-1)
-            val dislikes = runCatching {
-                (NativeCore.objectCall { NativeCore.rydVotes(id) }).optLong("dislikes", -1)
-            }.getOrDefault(-1)
-            val details = mapVideoDetails(id, s, w, likes, dislikes)
+            // RYD is off the playback critical path: use the watch page's like text.
+            val likes = w?.optString("likes_text")?.parseCount() ?: -1
+            val details = mapVideoDetails(id, s, w, likes)
             synchronized(detailsCache) { detailsCache[id] = System.currentTimeMillis() to details }
             details
         }
@@ -323,7 +319,6 @@ private fun mapVideoDetails(
     s: JSONObject,
     w: JSONObject?,
     likes: Long,
-    dislikes: Long,
 ): VideoDetails {
     fun formats(arr: JSONArray): List<MediaStream> = (0 until arr.length()).mapNotNull { i ->
         val f = arr.getJSONObject(i)
