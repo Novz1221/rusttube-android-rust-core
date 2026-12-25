@@ -8,24 +8,31 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "dev.rusttube.android"
-        minSdk = 26
+        applicationId = "dev.rusttube.android.lite"
+        minSdk = 21
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "0.1.0-lite"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
         }
     }
 
+    signingConfigs {
+        create("release")
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            signingConfig = if (System.getenv("CI") == "true") signingConfigs.getByName("debug")
+                            else signingConfigs.getByName("release")
         }
     }
 

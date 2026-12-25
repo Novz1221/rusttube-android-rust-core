@@ -45,6 +45,7 @@ object NativeCore {
     external fun startLogin(): String
     external fun pollLogin(deviceCode: String): String
     external fun signOut(): String
+    external fun configureLite(): String
     external fun jsRuntimeInfo(): String
 
     fun call(block: () -> String): Any? {

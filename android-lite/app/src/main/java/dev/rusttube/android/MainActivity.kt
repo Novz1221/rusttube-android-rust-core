@@ -37,6 +37,7 @@ class MainActivity : Activity() {
 
         try {
             NativeCore.init(filesDir.absolutePath)
+            NativeCore.configureLite()
         } catch (e: Exception) {
             Toast.makeText(this, "Core init failed: ${e.message}", Toast.LENGTH_LONG).show()
             return

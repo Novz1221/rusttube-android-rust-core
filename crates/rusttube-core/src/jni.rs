@@ -554,6 +554,23 @@ pub extern "system" fn Java_dev_rusttube_core_NativeCore_signOut(
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_rusttube_core_NativeCore_configureLite(
+    mut env: JNIEnv,
+    _class: JClass,
+) -> jstring {
+    call(&mut env, || {
+        // Old / low-end devices: prefer H.264 (hardware-decoded) and cap default
+        // quality at 720p so adaptive HLS never picks a stream that stutters.
+        store::update_settings(|s| {
+            s.codec_pref = "h264".into();
+            s.default_quality = 720;
+            s.hwdec = true;
+        });
+        Ok(json!({ "profile": "lite", "codec": "h264", "quality": 720 }))
+    })
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rusttube_core_NativeCore_prefetchStreams(
     mut env: JNIEnv,
     _class: JClass,

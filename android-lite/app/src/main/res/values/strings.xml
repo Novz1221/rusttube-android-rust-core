@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">RustTube</string>
+    <string name="app_name">RustTube Lite</string>
     <string name="tab_home">Home</string>
     <string name="tab_shorts">Shorts</string>
     <string name="tab_subs">Subscriptions</string>

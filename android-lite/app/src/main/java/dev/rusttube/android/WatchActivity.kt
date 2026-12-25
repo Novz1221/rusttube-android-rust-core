@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
@@ -61,7 +62,12 @@ class WatchActivity : Activity() {
         findViewById<TextView>(R.id.watch_title).text = title
         findViewById<TextView>(R.id.watch_channel).text = channel
         findViewById<Button>(R.id.pip_button).setOnClickListener {
-            enterPictureInPictureMode(PictureInPictureParams.Builder().build())
+            if (Build.VERSION.SDK_INT >= 26) {
+                enterPictureInPictureMode(PictureInPictureParams.Builder().build())
+            } else if (Build.VERSION.SDK_INT >= 24) {
+                @Suppress("DEPRECATION")
+                enterPictureInPictureMode()
+            }
         }
 
         tick = Runnable {
@@ -148,16 +154,20 @@ class WatchActivity : Activity() {
             return ProgressiveMediaSource.Factory(factory).createMediaSource(MediaItem.fromUri(url))
         }
 
-        progressive(info.optJSONArray("muxed") ?: JSONArray(), 1080)?.let { return it }
-
-        val video = progressive(info.optJSONArray("video") ?: JSONArray(), 1080)
-        val audio = progressive(info.optJSONArray("audio") ?: JSONArray(), Int.MAX_VALUE)
-        if (video != null && audio != null) return MergingMediaSource(video, audio)
-
+        // Adaptive HLS first: YouTube's HLS client picks bitrates that the
+        // device's bandwidth and decoder can actually sustain (no buffering).
         val hls = info.optString("hls_url").ifBlank { null }
         if (hls != null) {
             return HlsMediaSource.Factory(factory).createMediaSource(MediaItem.fromUri(hls))
         }
+
+        // Cap progressive streams at 720p for older phones / weaker decoders.
+        progressive(info.optJSONArray("muxed") ?: JSONArray(), 720)?.let { return it }
+
+        val video = progressive(info.optJSONArray("video") ?: JSONArray(), 720)
+        val audio = progressive(info.optJSONArray("audio") ?: JSONArray(), Int.MAX_VALUE)
+        if (video != null && audio != null) return MergingMediaSource(video, audio)
+
         if (video != null) return video
         throw IllegalStateException("no playable stream returned by core")
     }
