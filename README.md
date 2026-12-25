@@ -1,10 +1,20 @@
-# RustTube for Android — Rust core + StreamTube Compose UI
+# RustTube for Android — Rust core + two UI flavors
 
 Android port of [RustTube](https://github.com/amitskr/RustTube) (v1.4.1) that
 keeps YouTube extraction, SQLite storage, SponsorBlock, DeArrow, Return YouTube
-Dislike, and the QuickJS challenge solver in **Rust** (`librusttube_core.so`),
-while the UI is the YouTube-style **Jetpack Compose** interface from
-`Android/StreamTube-Android`. No browser, no WebView, no NewPipeExtractor.
+Dislike, and the QuickJS challenge solver in **Rust** (`librusttube_core.so`).
+No browser, no WebView, no NewPipeExtractor.
+
+Two APKs are built per run:
+
+| Flavor | Folder | UI | minSdk | Notes |
+|---|---|---|---|---|
+| **RustTube (Full)** | `android/` | StreamTube Jetpack Compose (YouTube-style) | 26 (Android 8.0) | ~11 MB, full features |
+| **RustTube Lite** | `android-lite/` | Plain Android Views ("old-school") | **21 (Android 5.0)** | **~4.1 MB**, H.264 + 720p cap + adaptive HLS, no Compose |
+
+Lite calls `NativeCore.configureLite()` to force H.264 (hardware decode on old
+SoCs) and cap default quality at 720p; playback prefers adaptive HLS so weak
+connections / old decoders do not buffer.
 
 ## Layout
 
