@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.RustTube" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF0F0F0F</item>
+        <item name="android:colorAccent">#FFFF0033</item>
+        <item name="android:textColorPrimary">#FFF5F5F5</item>
+        <item name="android:textColorSecondary">#FFAAAAAA</item>
+        <item name="android:statusBarColor">#FF0F0F0F</item>
+        <item name="android:navigationBarColor">#FF0F0F0F</item>
+    </style>
+</resources>

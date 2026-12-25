@@ -10,7 +10,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven("https://jitpack.io")
     }
 }
-rootProject.name = "RustTubeAndroid"
+rootProject.name = "StreamTube"
 include(":app")
