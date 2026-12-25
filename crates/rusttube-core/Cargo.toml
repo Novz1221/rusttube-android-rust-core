@@ -1,0 +1,27 @@
+[package]
+name = "rusttube-core"
+version = "0.1.0"
+edition = "2024"
+description = "RustTube core as a JNI shared library for the thin Android shell"
+
+[lib]
+name = "rusttube_core"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Same dependency set as RustTube's platform-independent core
+anyhow = "1"
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+dirs = "6"
+jni = "0.21"
+parking_lot = "0.12"
+rand = "0.9"
+rquickjs = "0.14"
+rusqlite = { version = "0.43", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha1 = "0.11"
+sha2 = "0.11"
+url = "2"
+ureq = { version = "3", features = ["json", "socks-proxy"] }
