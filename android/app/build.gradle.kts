@@ -54,7 +54,10 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("release")
+            // CI signs with the debug keystore so the release-optimized APK is installable;
+            // local release builds with ANDROID_KEYSTORE_PATH use the real keystore above.
+            signingConfig = if (System.getenv("CI") == "true") signingConfigs.getByName("debug")
+                            else signingConfigs.getByName("release")
         }
     }
 

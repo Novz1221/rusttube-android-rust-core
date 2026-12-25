@@ -163,15 +163,8 @@ class YouTubeRepository {
 
     fun knownAvatar(channelUrl: String): String? = channelAvatarCache[channelId(channelUrl)]
 
-    suspend fun channelAvatar(channelUrl: String): String? = io {
-        val id = channelId(channelUrl)
-        channelAvatarCache[id]?.let { return@io it }
-        val avatar = runCatching {
-            NativeCore.objectCall { NativeCore.channel(id, "") }.optJSONObject("info")?.optString("avatar")?.ifBlank { null }
-        }.getOrNull()
-        avatar?.let { channelAvatarCache[id] = it }
-        avatar
-    }
+    /** Cheap cache-only lookup: avoids one channel-page request per visible video card. */
+    suspend fun channelAvatar(channelUrl: String): String? = knownAvatar(channelUrl)
 
     suspend fun playlist(url: String): PlaylistDetails = io {
         val id = playlistId(url)

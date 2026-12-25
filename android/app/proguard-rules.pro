@@ -1,3 +1,9 @@
+# JNI entry points (dev.rusttube.core.NativeCore -> librusttube_core.so)
+-keep class dev.rusttube.core.NativeCore { *; }
+-keepclasseswithmembernames class * {
+    native <methods>;
+}
+
 # Readable stack traces in crash reports.
 -keepattributes SourceFile,LineNumberTable,Signature,InnerClasses,EnclosingMethod,*Annotation*
 -renamesourcefileattribute SourceFile
