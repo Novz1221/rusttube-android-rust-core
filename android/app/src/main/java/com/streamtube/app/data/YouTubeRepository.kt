@@ -241,7 +241,7 @@ sealed interface ResolvedLink {
     data class Playlist(val url: String) : ResolvedLink
 }
 
-private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO, block)
+private suspend fun <T> io(block: suspend () -> T): T = withContext(Dispatchers.IO) { block() }
 
 private fun pageResult(page: JSONObject): PagedResult<ContentItem> {
     val items = (page.optJSONArray("items") ?: JSONArray()).let { arr ->
@@ -365,7 +365,7 @@ private fun mapVideoDetails(
         (0 until arr.length()).mapNotNull { i -> mapItem(arr.getJSONObject(i)) }
     }
     val sb = s.optJSONObject("storyboard")
-    val storyboards = if (sb != null && !sb.optString("url_template").contains("$M")) {
+    val storyboards = if (sb != null && !sb.optString("url_template").contains("\$M")) {
         listOf(StoryboardSet(
             urls = listOf(sb.optString("url_template")),
             frameWidth = sb.optInt("width"), frameHeight = sb.optInt("height"),
