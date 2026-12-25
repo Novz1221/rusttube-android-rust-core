@@ -9,13 +9,14 @@ import android.content.Intent
 import android.os.Binder
 import android.os.Build
 import android.os.IBinder
+import android.support.v4.media.MediaMetadataCompat
+import android.support.v4.media.session.MediaSessionCompat
+import android.support.v4.media.session.PlaybackStateCompat
 import androidx.core.app.NotificationCompat
 import androidx.media.app.NotificationCompat.MediaStyle
 import androidx.media.session.MediaButtonReceiver
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media.session.MediaSessionCompat
-import androidx.media.session.PlaybackStateCompat
 
 /** Hosts the ExoPlayer instance so audio continues in the background / lock screen. */
 class PlaybackService : Service() {
@@ -75,9 +76,9 @@ class PlaybackService : Service() {
                 .build()
         )
         session.setMetadata(
-            androidx.media.MediaMetadataCompat.Builder()
-                .putString(androidx.media.MediaMetadataCompat.METADATA_KEY_TITLE, title)
-                .putString(androidx.media.MediaMetadataCompat.METADATA_KEY_ARTIST, artist)
+            MediaMetadataCompat.Builder()
+                .putString(MediaMetadataCompat.METADATA_KEY_TITLE, title)
+                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, artist)
                 .build()
         )
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

@@ -150,7 +150,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun loadPage(block: () -> JSONObject, append: Boolean = false) {
+    private fun loadPage(append: Boolean = false, block: () -> JSONObject) {
         setLoading(true)
         io.execute {
             try {
@@ -170,16 +170,16 @@ class MainActivity : Activity() {
     private fun loadMore() {
         val token = continuation ?: return
         when (tab) {
-            TAB_SEARCH -> loadPage({
+            TAB_SEARCH -> loadPage(append = true) {
                 val page = NativeCore.objectCall { NativeCore.searchContinue(token) }
                 continuation = page.optString("continuation").ifBlank { null }
                 page
-            }, append = true)
-            TAB_SHORTS -> loadPage({
+            }
+            TAB_SHORTS -> loadPage(append = true) {
                 val page = NativeCore.objectCall { NativeCore.shorts(token, "") }
                 continuation = page.optString("continuation").ifBlank { null }
                 page
-            }, append = true)
+            }
             else -> Unit
         }
     }
@@ -206,7 +206,7 @@ class MainActivity : Activity() {
         progress.visibility = if (on) android.view.View.VISIBLE else android.view.View.GONE
     }
 
-    private fun showError(e: Exception) {
+    private fun showError(e: Throwable) {
         main.post {
             setLoading(false)
             Toast.makeText(this, e.message ?: "core error", Toast.LENGTH_LONG).show()
