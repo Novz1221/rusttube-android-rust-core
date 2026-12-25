@@ -25,3 +25,8 @@ sha1 = "0.11"
 sha2 = "0.11"
 url = "2"
 ureq = { version = "3", features = ["json", "socks-proxy"] }
+
+# rquickjs-sys ships pregenerated bindings for desktop targets only; on Android
+# generate them from the NDK's libclang (cargo-ndk sets LIBCLANG_PATH).
+[target.'cfg(target_os = "android")'.dependencies]
+rquickjs = { version = "0.14", features = ["bindgen"] }
