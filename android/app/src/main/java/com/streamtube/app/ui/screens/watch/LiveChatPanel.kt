@@ -72,7 +72,7 @@ fun LiveChatTeaser(ctrl: LiveChatController, onClick: () -> Unit) {
     ) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(8.dp).background(Color(0xFFFF0033), RoundedCornerShape(4.dp)))
+                Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp)))
                 Spacer(Modifier.width(8.dp))
                 Text("Live chat", style = MaterialTheme.typography.titleSmall)
             }

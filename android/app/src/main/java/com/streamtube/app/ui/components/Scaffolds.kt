@@ -118,7 +118,7 @@ fun AppLogo(modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.size(28.dp).clip(RoundedCornerShape(8.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFFFF5A5F), Color(0xFFF0307E), Color(0xFF7A3CF5)))),
+                .background(Brush.linearGradient(listOf(Color(0xFF2979FF), Color(0xFF3EA6FF), Color(0xFF00B0FF)))),
             contentAlignment = Alignment.Center,
         ) {
             Image(painterResource(R.drawable.ic_logo_mark), null, Modifier.size(20.dp), colorFilter = ColorFilter.tint(Color.White))

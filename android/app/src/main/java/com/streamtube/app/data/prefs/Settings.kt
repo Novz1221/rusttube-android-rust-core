@@ -48,8 +48,8 @@ enum class SbCategory(val key: String, val label: String, val description: Strin
 }
 
 val ACCENTS = listOf(
-    0xFFFF0033 to "Red",
     0xFF3EA6FF to "Blue",
+    0xFFFF0033 to "Red",
     0xFF2BA640 to "Green",
     0xFFFFA000 to "Amber",
     0xFFAB47BC to "Purple",
@@ -63,7 +63,7 @@ data class AppSettings(
     val theme: String = "system",
     val amoled: Boolean = false,
     val dynamicColor: Boolean = false,
-    val accent: Long = 0xFFFF0033,
+    val accent: Long = 0xFF3EA6FF,
     val roundedThumbnails: Boolean = true,
     val startPage: String = "home",
     val gridColumns: Int = 0,

@@ -678,7 +678,7 @@ private fun FloatingOverlay(manager: PlayerManager, playing: Boolean, controls: 
             }
         }
         val frac = if (progress.durationMs > 0) progress.positionMs.toFloat() / progress.durationMs else 0f
-        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(frac.coerceIn(0f, 1f)).height(2.5.dp).background(Color(0xFFFF0033)))
+        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(frac.coerceIn(0f, 1f)).height(2.5.dp).background(MaterialTheme.colorScheme.primary))
     }
 }
 
