@@ -44,8 +44,7 @@ dependencies {
     implementation("androidx.media:media:1.7.0")
 
     val media3 = "1.5.1"
+    // DASH/HLS sources are bundled inside media3-exoplayer since 1.2.0
     implementation("androidx.media3:media3-exoplayer:$media3")
-    implementation("androidx.media3:media3-dash:$media3")
-    implementation("androidx.media3:media3-hls:$media3")
     implementation("androidx.media3:media3-ui:$media3")
 }
