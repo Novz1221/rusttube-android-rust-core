@@ -6,6 +6,7 @@ use crate::api::types::{self, Item, VideoItem};
 use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize, Default)]
+#[serde(default)]
 pub struct FilterDto {
     pub sort: u8,
     pub date: u8,
